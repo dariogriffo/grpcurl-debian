@@ -1,0 +1,20 @@
+# .deb Packages
+*.deb
+
+# Source packages
+*.dsc
+*.orig.tar.gz
+*.debian.tar.xz
+
+# Downloaded / extracted upstream release artifacts
+grpcurl_*_linux_*/
+grpcurl_*_linux_*.tar.gz
+grpcurl_*_checksums.txt
+grpcurl-[0-9]*/
+/usr/
+/DEBIAN/
+/t/
+.grpcurl_release_name
+
+.idea/*
+.DS_Store

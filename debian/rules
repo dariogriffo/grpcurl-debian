@@ -1,0 +1,62 @@
+#!/usr/bin/make -f
+DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
+grpcurl_VERSION := $(shell dpkg-parsechangelog -S Version | sed 's/[-~].*//')
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+# Upstream tags carry a "v" prefix (e.g. v1.9.4); the assets are tarballs
+# named grpcurl_<ver>_linux_<arch>.tar.gz, checked against upstream's
+# grpcurl_<ver>_checksums.txt. They are statically linked Go binaries, which
+# is why dh_shlibdeps is disabled. The binary is prebuilt rather than compiled
+# from the orig tarball, like the Docker path (same arch mapping as
+# build_debian.sh: armhf takes armv6, armel takes armv5).
+override_dh_auto_build:
+	@set -e; arch="$(DEB_HOST_ARCH)"; \
+	case "$$arch" in \
+		amd64) upstream_arch=x86_64 ;; \
+		arm64) upstream_arch=arm64 ;; \
+		i386) upstream_arch=x86_32 ;; \
+		armhf) upstream_arch=armv6 ;; \
+		armel) upstream_arch=armv5 ;; \
+		ppc64el) upstream_arch=ppc64le ;; \
+		s390x) upstream_arch=s390x ;; \
+		*) echo "Unsupported architecture: $$arch"; exit 1 ;; \
+	esac; \
+	grpcurl_RELEASE="grpcurl_$(grpcurl_VERSION)_linux_$$upstream_arch"; \
+	URL="https://github.com/fullstorydev/grpcurl/releases/download/v$(grpcurl_VERSION)"; \
+	echo "Downloading $$grpcurl_RELEASE for $(grpcurl_VERSION)..."; \
+	rm -rf "$$grpcurl_RELEASE" "$$grpcurl_RELEASE.tar.gz"; \
+	wget -q "$$URL/$$grpcurl_RELEASE.tar.gz"; \
+	wget -q -O grpcurl_checksums.txt "$$URL/grpcurl_$(grpcurl_VERSION)_checksums.txt"; \
+	grep " $$grpcurl_RELEASE.tar.gz\$$" grpcurl_checksums.txt | sha256sum -c --quiet -; \
+	rm -f grpcurl_checksums.txt; \
+	mkdir -p "$$grpcurl_RELEASE"; \
+	tar -xf "$$grpcurl_RELEASE.tar.gz" -C "$$grpcurl_RELEASE"; \
+	rm -f "$$grpcurl_RELEASE.tar.gz"; \
+	test -f "$$grpcurl_RELEASE/grpcurl"; \
+	chmod +x "$$grpcurl_RELEASE/grpcurl"; \
+	echo "$$grpcurl_RELEASE" > .grpcurl_release_name
+
+# Same file list as upstream's own .deb: the single static binary.
+override_dh_auto_install:
+	@set -e; grpcurl_RELEASE=$$(cat .grpcurl_release_name); \
+	install -D -m 755 "$$grpcurl_RELEASE/grpcurl" debian/grpcurl/usr/bin/grpcurl
+
+override_dh_auto_test:
+
+override_dh_auto_clean:
+	@if [ -f .grpcurl_release_name ]; then \
+		grpcurl_RELEASE=$$(cat .grpcurl_release_name); \
+		rm -rf "$$grpcurl_RELEASE" .grpcurl_release_name || true; \
+	fi
+
+override_dh_strip:
+
+# The upstream binary is a prebuilt Go release artifact; dwz cannot process
+# Go's debug sections and we do not want to rewrite it anyway.
+override_dh_dwz:
+
+override_dh_shlibdeps:

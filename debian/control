@@ -1,0 +1,22 @@
+Source: grpcurl
+Section: net
+Priority: optional
+Maintainer: Dario Griffo <dariogriffo@gmail.com>
+Build-Depends: debhelper-compat (= 13), wget, ca-certificates
+Standards-Version: 4.6.2
+Homepage: https://github.com/fullstorydev/grpcurl
+Rules-Requires-Root: no
+
+Package: grpcurl
+Architecture: amd64 arm64 i386 armhf armel ppc64el s390x
+Depends: ${misc:Depends}, ca-certificates
+Description: command-line tool for interacting with gRPC servers
+ grpcurl is like cURL, but for gRPC. It sends requests to a gRPC server
+ from the command line, with request and response messages written as JSON
+ (or protobuf text format), and supports unary as well as client, server and
+ bidirectional streaming calls.
+ .
+ It learns the service schema from the server via gRPC server reflection, or
+ from .proto source files or compiled protoset files, and can list services,
+ describe methods and message types, and call them over TLS, mutual TLS or
+ plaintext connections, including Unix domain sockets.
